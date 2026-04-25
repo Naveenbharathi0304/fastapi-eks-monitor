@@ -102,7 +102,7 @@ async def health_check():
     Returns the current status of the application.
     """
     return {
-        "status": "healthy",
+        "status": "super-healthy",
         "service": "fastapi-eks-monitor",
         "version": "1.0.0",
         "timestamp": time.time(),
@@ -117,7 +117,7 @@ async def detailed_health():
     Detailed health check for Kubernetes liveness/readiness probes.
     """
     health = {
-        "status": "healthy",
+        "status": "super-healthy",
         "checks": {
             "api": "ok",
             "metrics": "ok",
