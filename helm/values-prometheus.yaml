@@ -1,0 +1,132 @@
+# Prometheus + Grafana Helm Chart Custom Values
+# Used with: prometheus-community/kube-prometheus-stack
+
+# ──────────────────────────────────────────────
+# Prometheus Configuration
+# ──────────────────────────────────────────────
+prometheus:
+  prometheusSpec:
+    # Scrape interval
+    scrapeInterval: "15s"
+    evaluationInterval: "15s"
+
+    # Retention
+    retention: "7d"
+    retentionSize: "5GB"
+
+    # Resource limits (keep it lightweight for demo)
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "512Mi"
+      limits:
+        cpu: "500m"
+        memory: "1Gi"
+
+    # Additional scrape configs for FastAPI app
+    additionalScrapeConfigs:
+      - job_name: "fastapi-app"
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_port, __meta_kubernetes_pod_ip]
+            action: replace
+            target_label: __address__
+            regex: (.+);(.+)
+            replacement: "$2:$1"
+          - source_labels: [__meta_kubernetes_namespace]
+            action: replace
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: replace
+            target_label: pod
+
+# ──────────────────────────────────────────────
+# Grafana Configuration
+# ──────────────────────────────────────────────
+grafana:
+  enabled: true
+
+  # Admin credentials (change in production!)
+  adminUser: admin
+  adminPassword: admin123
+
+  # Resource limits
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "300m"
+      memory: "512Mi"
+
+  # Service type for access
+  service:
+    type: ClusterIP
+    port: 80
+
+  # Default dashboards
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: "default"
+          orgId: 1
+          folder: ""
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/default
+
+  # Import community dashboards
+  dashboards:
+    default:
+      # FastAPI Dashboard
+      fastapi-dashboard:
+        gnetId: 11159
+        revision: 1
+        datasource: Prometheus
+      # Kubernetes Cluster Dashboard
+      k8s-cluster:
+        gnetId: 6417
+        revision: 1
+        datasource: Prometheus
+      # Node Exporter Dashboard
+      node-exporter:
+        gnetId: 1860
+        revision: 33
+        datasource: Prometheus
+
+# ──────────────────────────────────────────────
+# Alertmanager Configuration
+# ──────────────────────────────────────────────
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+      limits:
+        cpu: "100m"
+        memory: "128Mi"
+
+# ──────────────────────────────────────────────
+# Node Exporter (for node-level metrics)
+# ──────────────────────────────────────────────
+nodeExporter:
+  enabled: true
+
+# ──────────────────────────────────────────────
+# kube-state-metrics (for K8s object metrics)
+# ──────────────────────────────────────────────
+kubeStateMetrics:
+  enabled: true
